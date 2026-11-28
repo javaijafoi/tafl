@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pico Tafl — Hnefatafl viking no navegador</title>
+<meta name="description" content="Pico Tafl: jogo de tabuleiro viking (Hnefatafl e Tablut) em pixel art, com IA em três níveis, para jogar no navegador ou no celular.">
+<meta name="theme-color" content="#12142b">
+<meta property="og:title" content="Pico Tafl — Hnefatafl viking">
+<meta property="og:description" content="Defenda o rei ou cerque-o. Hnefatafl e Tablut em pixel art, com IA.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://tafl.javaijafoi.dev/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#12142b;--ink:#f1e6c8;--gold:#f2c14e;--red:#c8483c;--ice:#8fd3ff;--wood:#8a5a2b;--panel:#1d2147;--line:#3a4080}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Press Start 2P',ui-monospace,monospace;font-size:16px;line-height:1.6;-webkit-font-smoothing:none;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeSpeed}
+#bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 28px;text-align:center}
+h1{font-size:32px;color:var(--gold);margin:8px 0 2px;text-shadow:3px 3px 0 #000}
+.sub{color:var(--ice);margin:0 0 14px}
+.panel{background:rgba(29,33,71,.92);border:3px solid var(--line);box-shadow:4px 4px 0 #000;padding:14px;margin:12px 0;text-align:left}
+.panel h2{font-size:16px;color:var(--gold);margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+button{font:inherit;color:var(--ink);background:#2b3170;border:3px solid var(--line);box-shadow:3px 3px 0 #000;padding:9px 10px;cursor:pointer}
+button:hover{background:#363d8c}button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button.on{background:var(--gold);color:#1a1200;border-color:#fff3b0}
+button.big{display:block;width:100%;background:var(--red);border-color:#ff8f7f;font-size:16px;padding:14px}
+button:disabled{opacity:.45;cursor:default}
+#game{display:none}
+#status{min-height:44px;background:rgba(0,0,0,.55);border:3px solid var(--line);padding:8px;margin:6px 0}
+#wrap{display:inline-block;max-width:100%}
+#board{image-rendering:pixelated;touch-action:manipulation;display:block;margin:0 auto;border:3px solid #000;box-shadow:5px 5px 0 #000;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.cap{display:flex;justify-content:space-between;gap:8px;color:var(--ice)}
+.how p{margin:6px 0}.how b{color:var(--gold)}
+footer{margin-top:22px;color:#8d93c9;font-size:8px}
+footer a{color:var(--ice)}
+dialog{background:var(--panel);color:var(--ink);border:3px solid var(--gold);box-shadow:6px 6px 0 #000;max-width:560px;width:calc(100% - 28px);font:inherit;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+@media (max-width:600px){body{font-size:8px;line-height:1.9}h1{font-size:24px}.panel h2{font-size:8px}.big{font-size:8px!important}button{padding:9px 8px}.sub{font-size:8px}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main>
+  <h1>PICO TAFL</h1>
+  <p class="sub">ᚺᚾᛖᚠᚨᛏᚨᚠᛚ · o jogo dos vikings</p>
+
+  <section id="menu">
+    <div class="panel">
+      <h2>Tabuleiro</h2>
+      <div class="row" id="o-size">
+        <button data-v="11" class="on">Hnefatafl 11×11</button>
+        <button data-v="9">Tablut 9×9</button>
+      </div>
+      <h2>Seu lado</h2>
+      <div class="row" id="o-side">
+        <button data-v="A">Atacantes (jogam primeiro)</button>
+        <button data-v="D" class="on">Defensores + Rei</button>
+      </div>
+      <h2>Adversário</h2>
+      <div class="row" id="o-ai">
+        <button data-v="0">Aprendiz</button>
+        <button data-v="1" class="on">Guerreiro</button>
+        <button data-v="2">Jarl</button>
+        <button data-v="h">2 jogadores</button>
+      </div>
+      <button class="big" id="start">⚔ JOGAR</button>
+    </div>
+    <div class="panel how">
+      <h2>Como jogar</h2>
+      <p><b>Defensores</b> (azuis, com o rei dourado): levem o rei a um dos 4 cantos.</p>
+      <p><b>Atacantes</b> (vermelhos): cerquem o rei antes que ele escape. No meio do tabuleiro ele precisa de 4 lados; na borda, 3.</p>
+      <p>Todas as peças andam como a torre do xadrez, em linha reta, sem pular.</p>
+      <p><b>Captura:</b> prenda uma peça inimiga entre duas suas. Entrar entre duas inimigas é seguro. Os cantos e o trono vazio também ajudam a capturar. O rei também captura.</p>
+      <p>Só o rei pode parar nos cantos e no trono (as outras peças podem atravessar o trono vazio).</p>
+    </div>
+  </section>
+
+  <section id="game">
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="wrap"><canvas id="board" aria-label="Tabuleiro de Hnefatafl"></canvas></div>
+    <div class="cap"><span id="capA"></span><span id="capD"></span></div>
+    <div class="bar">
+      <button id="undo">↶ Desfazer</button>
+      <button id="mute">🔊 Som</button>
+      <button id="rules">? Regras</button>
+      <button id="again">↺ Reiniciar</button>
+      <button id="back">☰ Menu</button>
+    </div>
+  </section>
+
+  <footer>
+    Feito por <a href="https://javaijafoi.dev">Peter</a> · <a href="https://github.com/javaijafoi/tafl">código no GitHub</a>
+  </footer>
+</main>
+
+<dialog id="dlg"><div class="how">
+  <h2 style="color:var(--gold)">Regras rápidas</h2>
+  <p>Rei: chegue a um <b>canto</b>. Atacantes: capture o rei (4 lados no meio, 3 na borda; o trono vazio conta como lado).</p>
+  <p>Capturas: prenda a peça entre duas suas, no movimento seu. Cantos e trono vazio são hostis.</p>
+  <p>Repetir a mesma posição 3 vezes dá empate. Quem fica sem movimentos perde.</p>
+  <button onclick="this.closest('dialog').close()" style="margin-top:8px">Entendi</button>
+</div></dialog>
+
+<script>
+'use strict';
+/* ============ MOTOR ============ */
+const EMP=0,ATT=1,DEF=2,KING=3;
+const DIRS=[[-1,0],[1,0],[0,-1],[0,1]];
+function setup(n){
+  const b=new Uint8Array(n*n);const P=(r,c,v)=>b[r*n+c]=v;
+  const m=(n-1)/2;
+  if(n===11){
+    for(let i=3;i<=7;i++){P(0,i,1);P(10,i,1);P(i,0,1);P(i,10,1);}
+    P(1,5,1);P(9,5,1);P(5,1,1);P(5,9,1);
+    [[3,5],[4,4],[4,5],[4,6],[5,3],[5,4],[5,6],[5,7],[6,4],[6,5],[6,6],[7,5]].forEach(([r,c])=>P(r,c,2));
+  }else{
+    for(let i=3;i<=5;i++){P(0,i,1);P(8,i,1);P(i,0,1);P(i,8,1);}
+    P(1,4,1);P(7,4,1);P(4,1,1);P(4,7,1);
+    [[2,4],[3,4],[5,4],[6,4],[4,2],[4,3],[4,5],[4,6]].forEach(([r,c])=>P(r,c,2));
+  }
+  P(m,m,3);return b;
+}
+class Rules{
+  constructor(n){this.n=n;this.m=(n-1)/2;this.throne=this.m*n+this.m;
+    this.corners=[0,n-1,n*(n-1),n*n-1];this.isCorner=new Uint8Array(n*n);this.corners.forEach(c=>this.isCorner[c]=1);}
+  moves(b,side){ // side 1 atacante, 2 defensor
+    const n=this.n,out=[];
+    for(let i=0;i<n*n;i++){
+      const p=b[i];if(!p)continue;
+      if(side===ATT?p!==ATT:p===ATT)continue;
+      const r=(i/n)|0,c=i%n;
+      for(const [dr,dc] of DIRS){
+        let rr=r+dr,cc=c+dc;
+        while(rr>=0&&rr<n&&cc>=0&&cc<n){
+          const j=rr*n+cc;if(b[j])break;
+          if(p!==KING){
+            if(this.isCorner[j])break;
+            if(j===this.throne){rr+=dr;cc+=dc;continue;}
+          }
+          out.push(i<<8|j);rr+=dr;cc+=dc;
+        }
+      }
+    }
+    return out;
+  }
+  // aplica movimento; devolve {b,caps:[idx],win:0|1|2}
+  apply(b0,mv){
+    const n=this.n,b=b0.slice(),from=mv>>8,to=mv&255,p=b[from];
+    b[from]=0;b[to]=p;const caps=[];
+    const r=(to/n)|0,c=to%n;
+    for(const [dr,dc] of DIRS){
+      const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+      if(r1<0||r1>=n||c1<0||c1>=n)continue;
+      const x=r1*n+c1,v=b[x];
+      if(!v||v===KING)continue;
+      if(p===ATT?v===ATT:v!==ATT)continue; // só inimigos comuns
+      if(r2<0||r2>=n||c2<0||c2>=n)continue;
+      const y=r2*n+c2;
+      if(this.hostile(b,y,p,v)){b[x]=0;caps.push(x);}
+    }
+    let win=0;
+    if(p===KING&&this.isCorner[to])win=2;
+    if(p===ATT){const k=b.indexOf(3);if(k<0||this.kingCaptured(b,k))win=1;}
+    return{b,caps,win};
+  }
+  hostile(b,y,moverP,victim){
+    if(this.isCorner[y])return true;
+    if(y===this.throne&&!b[y])return true;
+    const q=b[y];if(!q)return false;
+    return moverP===ATT?q===ATT:q!==ATT;
+  }
+  kingCaptured(b,k){
+    const n=this.n,r=(k/n)|0,c=k%n;let cnt=0;
+    for(const [dr,dc] of DIRS){
+      const rr=r+dr,cc=c+dc;
+      if(rr<0||rr>=n||cc<0||cc>=n)continue; // fora do tabuleiro: não conta (borda = 3 lados)
+      const j=rr*n+cc;
+      if(b[j]===ATT||this.isCorner[j]||(j===this.throne&&!b[j]))cnt++;else return false;
+    }
+    return cnt>=3;
+  }
+}
+
+/* ============ IA ============ */
+class AI{
+  constructor(rules,level){this.R=rules;this.level=level;}
+  evalPos(b){ // + bom para defensores
+    const R=this.R,n=R.n;let d=0,a=0,k=-1;
+    for(let i=0;i<b.length;i++){const v=b[i];if(v===ATT)a++;else if(v===DEF)d++;else if(v===KING)k=i;}
+    if(k<0)return-1e5;
+    let s=d*30-a*12;
+    const r=(k/n)|0,c=k%n;
+    // linhas livres do rei
+    let open=0,cornerRoutes=0;
+    for(const [dr,dc] of DIRS){
+      let rr=r+dr,cc=c+dc,free=0;
+      while(rr>=0&&rr<n&&cc>=0&&cc<n&&!b[rr*n+cc]){free++;rr+=dr;cc+=dc;}
+      if(free>0)open+=free;
+      if(!(rr>=0&&rr<n&&cc>=0&&cc<n)&&free>0){ // chegou à borda: e canto?
+        const lr=rr-dr,lc=cc-dc;
+        if(R.isCorner[lr*n+lc])cornerRoutes++;else open+=8;
+      }
+    }
+    s+=open*3;
+    if(cornerRoutes>=1)s+=4000;if(cornerRoutes>=2)s+=40000;
+    const dist=Math.min(r,n-1-r)+Math.min(c,n-1-c);
+    s+=(n-dist)*6;
+    // atacantes perto do rei e guardas de canto
+    let near=0,guard=0;
+    for(const [dr,dc] of DIRS){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<n&&cc>=0&&cc<n&&b[rr*n+cc]===ATT)near++;}
+    s-=near*25;
+    const g=[[0,2],[2,0],[1,1],[0,n-3],[2,n-1],[1,n-2],[n-1,2],[n-3,0],[n-2,1],[n-1,n-3],[n-3,n-1],[n-2,n-2]];
+    for(const [gr,gc] of g)if(b[gr*n+gc]===ATT)guard++;
+    s-=guard*18;
+    return s;
+  }
+  order(b,list,side){
+    const R=this.R,n=R.n;
+    return list.map(mv=>{
+      const to=mv&255,from=mv>>8;let sc=0;
+      if(b[from]===KING){const r=(to/n)|0,c=to%n;sc+=(r===0||r===n-1||c===0||c===n-1)?500:40;if(R.isCorner[to])sc+=1e6;}
+      const res=R.apply(b,mv);sc+=res.caps.length*200;if(res.win)sc+=1e7;
+      return[sc,mv,res];
+    }).sort((x,y)=>y[0]-x[0]);
+  }
+  search(b,side,depth,alpha,beta,ply){
+    if(this.t0&&Date.now()-this.t0>this.limit){this.abort=true;return 0;}
+    const R=this.R;const list=R.moves(b,side);
+    if(!list.length)return side===DEF?-9e4+ply:9e4-ply;
+    const ord=this.order(b,list,side);
+    if(depth===0){return this.evalPos(b);}
+    let best=side===DEF?-Infinity:Infinity;
+    for(const [,mv,res] of ord){
+      let v;
+      if(res.win===2)v=1e5-ply;else if(res.win===1)v=-1e5+ply;
+      else v=this.search(res.b,side===DEF?ATT:DEF,depth-1,alpha,beta,ply+1);
+      if(this.abort)return 0;
+      if(side===DEF){if(v>best)best=v;if(v>alpha)alpha=v;}
+      else{if(v<best)best=v;if(v<beta)beta=v;}
+      if(beta<=alpha)break;
+    }
+    return best;
+  }
+  choose(b,side){
+    const R=this.R,list=R.moves(b,side);if(!list.length)return null;
+    const ord=this.order(b,list,side);
+    // vitórias imediatas
+    for(const [,mv,res] of ord){if((side===DEF&&res.win===2)||(side===ATT&&res.win===1))return mv;}
+    if(this.level===0){
+      if(Math.random()<0.35)return list[(Math.random()*list.length)|0];
+      const sc=ord.slice(0,40).map(([,mv,res])=>[this.evalPos(res.b)*(side===DEF?1:-1)+Math.random()*40,mv]).sort((x,y)=>y[0]-x[0]);
+      return sc[Math.min(sc.length-1,(Math.random()*3)|0)][1];
+    }
+    const maxD=this.level===1?2:5;this.limit=this.level===1?500:1600;this.t0=Date.now();
+    let best=ord[0][1];
+    for(let d=1;d<=maxD;d++){
+      this.abort=false;let bv=side===DEF?-Infinity:Infinity,bm=null,al=-Infinity,be=Infinity;
+      const rootOrd=d===1?ord:ord.slice().sort((x,y)=>(y[1]===best)-(x[1]===best));
+      for(const [,mv,res] of rootOrd){
+        let v;
+        if(res.win===2)v=1e5;else if(res.win===1)v=-1e5;
+        else v=this.search(res.b,side===DEF?ATT:DEF,d-1,al,be,1);
+        if(this.abort)break;
+        v+=Math.random()*2;
+        if(side===DEF?v>bv:v<bv){bv=v;bm=mv;}
+        if(side===DEF)al=Math.max(al,v);else be=Math.min(be,v);
+      }
+      if(this.abort||!bm)break;best=bm;
+    }
+    return best;
+  }
+}
+
+/* ============ SOM ============ */
+const Snd={ctx:null,mute:false,
+  init(){try{this.mute=localStorage.getItem('tafl.mute')==='1';}catch(e){}},
+  beep(f,d,t='square',v=.05,delay=0){
+    if(this.mute)return;
+    try{this.ctx=this.ctx||new(window.AudioContext||window.webkitAudioContext)();
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain(),t0=this.ctx.currentTime+delay;
+      o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+      o.connect(g);g.connect(this.ctx.destination);o.start(t0);o.stop(t0+d);}catch(e){}
+  },
+  move(){this.beep(220,.07,'square',.04);},
+  cap(){this.beep(140,.12,'sawtooth',.06);this.beep(90,.15,'square',.05,.08);},
+  sel(){this.beep(520,.04,'square',.025);},
+  win(){[392,523,659,784].forEach((f,i)=>this.beep(f,.18,'square',.05,i*.14));},
+  lose(){[330,262,196,147].forEach((f,i)=>this.beep(f,.22,'sawtooth',.05,i*.16));}
+};
+
+/* ============ GRÁFICOS PIXEL ============ */
+const CELL=16,PAD=8;
+const COL={wood1:'#8f5d2d',wood2:'#7f5025',edge:'#4a2c12',edge2:'#2d1a0a',gold:'#f2c14e',gold2:'#a8761a',
+  attL:'#d95a4a',attD:'#7a1f1b',defL:'#bfe6ff',defD:'#3b6ea8',ink:'#14100a',rune:'#5a3513'};
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function shield(l,d,boss,spokes){
+  const c=mk(CELL,CELL),x=c.getContext('2d');
+  for(let j=0;j<CELL;j++)for(let i=0;i<CELL;i++){
+    const dx=i-7.5,dy=j-7.5,r=Math.hypot(dx,dy);
+    if(r>6.4)continue;
+    let col=r>5.4?COL.ink:(r<1.9?boss:((spokes&&(Math.abs(dx)<1.1||Math.abs(dy)<1.1))?d:l));
+    if(r>4.4&&r<=5.4&&col===l)col=d;
+    x.fillStyle=col;x.fillRect(i,j,1,1);
+  }
+  x.fillStyle='rgba(255,255,255,.35)';x.fillRect(4,4,2,1);x.fillRect(4,5,1,1);
+  return c;
+}
+function kingSprite(){
+  const c=shield('#ffe28a','#a8761a','#c8483c',true),x=c.getContext('2d');
+  x.fillStyle=COL.ink;x.fillRect(3,0,10,1);
+  const cr=[[3,1],[3,2],[3,3],[5,2],[5,3],[7,1],[7,2],[7,3],[8,1],[8,2],[8,3],[10,2],[10,3],[12,1],[12,2],[12,3]];
+  x.fillStyle=COL.gold;[3,4,5,6,7,8,9,10,11,12].forEach(i=>x.fillRect(i,3,1,1));
+  [3,5,7,9,12].forEach(i=>{x.fillRect(i,2,1,1);});[3,7,12].forEach(i=>x.fillRect(i,1,1,1));
+  x.fillStyle='#fff';x.fillRect(7,1,1,1);
+  return c;
+}
+const SPR={};
+function buildSprites(){
+  SPR[ATT]=shield(COL.attL,COL.attD,'#f1e6c8',true);
+  SPR[DEF]=shield(COL.defL,COL.defD,'#f1e6c8',true);
+  SPR[KING]=kingSprite();
+}
+function drawRune(x,px,py,type){
+  x.fillStyle=COL.rune;
+  if(type==='corner'){
+    x.fillStyle=COL.gold;x.fillRect(px,py,CELL,CELL);
+    x.fillStyle=COL.gold2;
+    for(let i=0;i<CELL;i++){x.fillRect(px+i,py+i,1,1);x.fillRect(px+CELL-1-i,py+i,1,1);}
+    x.fillStyle='#fff3b0';x.fillRect(px+7,py+7,2,2);
+  }else{
+    x.fillStyle='#5a3513';x.fillRect(px,py,CELL,CELL);
+    x.fillStyle=COL.gold2;x.fillRect(px+7,py+3,2,10);x.fillRect(px+3,py+7,10,2);
+    x.fillStyle=COL.gold;x.fillRect(px+7,py+7,2,2);
+  }
+}
+function drawBg(cv){
+  const W=cv.width=Math.ceil(innerWidth/4),H=cv.height=Math.ceil(innerHeight/4),x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0d24');g.addColorStop(.55,'#1d2a5c');g.addColorStop(1,'#2d3a76');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<W*H/120;i++){x.fillStyle=rnd()<.15?'#fff3b0':'#cfd8ff';x.fillRect((rnd()*W)|0,(rnd()*H*.6)|0,1,1);}
+  // aurora
+  for(let b=0;b<3;b++)for(let i=0;i<W;i++){
+    const y=H*.18+b*7+Math.sin(i/9+b*2)*5+Math.sin(i/23)*4;
+    x.fillStyle=['rgba(80,255,170,.22)','rgba(120,200,255,.18)','rgba(180,120,255,.14)'][b];
+    x.fillRect(i,y|0,1,10+b*2);
+  }
+  // montanhas
+  const mt=(base,amp,col,seed)=>{x.fillStyle=col;for(let i=0;i<W;i++){const h=base+Math.abs(Math.sin(i/(14+seed)+seed))*amp+Math.sin(i/5+seed)*2;x.fillRect(i,(H-h)|0,1,h|0);}};
+  mt(H*.28,H*.16,'#131a40',1);mt(H*.16,H*.1,'#0b0f2b',3);
+  x.fillStyle='#0a1033';x.fillRect(0,(H*.9)|0,W,H);
+  x.fillStyle='rgba(143,211,255,.2)';for(let i=0;i<W;i+=3){x.fillRect(i,(H*.92)|0,2,1);}
+}
+
+/* ============ JOGO ============ */
+const $=s=>document.querySelector(s);
+const opts={size:11,side:'D',ai:1};
+let G=null;
+function opt(id,key){
+  document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    const v=b.dataset.v;opts[key]=(key==='size')?+v:(key==='ai'&&v!=='h'?+v:v);
+  });
+}
+opt('o-size','size');opt('o-side','side');opt('o-ai','ai');
+
+function newGame(){
+  const n=opts.size,R=new Rules(n);
+  G={n,R,b:setup(n),turn:ATT,hist:[],sel:-1,targets:[],last:null,over:0,
+     human:opts.ai==='h'?3:(opts.side==='A'?ATT:DEF),
+     ai:opts.ai==='h'?null:new AI(R,opts.ai),seen:{},fx:[],busy:false,capA:0,capD:0};
+  G.seen[key(G)]=1;
+  const cv=$('#board');cv.width=cv.height=n*CELL+PAD*2;
+  $('#menu').style.display='none';$('#game').style.display='block';
+  fit();draw();updateStatus();maybeAI();
+}
+function key(g){return g.turn+Array.from(g.b).join('');}
+function isHumanTurn(){return !G.over&&!G.busy&&(G.human===3||G.human===G.turn);}
+function ownPiece(p){return G.turn===ATT?p===ATT:(p===DEF||p===KING);}
+
+function fit(){
+  if(!G)return;const cv=$('#board'),dpr=window.devicePixelRatio||1,L=cv.width;
+  const availW=Math.min(document.documentElement.clientWidth-32,960),availH=innerHeight-300;
+  let sc=Math.floor(Math.min(availW,Math.max(availH,330))*dpr/L);if(sc<1)sc=1;
+  cv.style.width=(L*sc/dpr)+'px';cv.style.height=(L*sc/dpr)+'px';
+}
+addEventListener('resize',()=>fit());
+function draw(){
+  const {n,b}=G,cv=$('#board'),x=cv.getContext('2d');
+  x.imageSmoothingEnabled=false;
+  x.fillStyle=COL.edge2;x.fillRect(0,0,cv.width,cv.height);
+  x.fillStyle=COL.edge;x.fillRect(2,2,cv.width-4,cv.height-4);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const px=PAD+c*CELL,py=PAD+r*CELL,i=r*n+c;
+    x.fillStyle=(r+c)%2?COL.wood1:COL.wood2;x.fillRect(px,py,CELL,CELL);
+    x.fillStyle='rgba(0,0,0,.18)';x.fillRect(px+CELL-1,py,1,CELL);x.fillRect(px,py+CELL-1,CELL,1);
+    if(G.R.isCorner[i])drawRune(x,px,py,'corner');
+    else if(i===G.R.throne)drawRune(x,px,py,'throne');
+  }
+  // rebites
+  x.fillStyle=COL.gold;[[3,3],[cv.width-4,3],[3,cv.height-4],[cv.width-4,cv.height-4]].forEach(([a,c])=>x.fillRect(a,c,1,1));
+  if(G.last){[G.last[0],G.last[1]].forEach((i,k)=>{const r=(i/n)|0,c=i%n;x.fillStyle=k?'rgba(255,240,140,.45)':'rgba(255,240,140,.22)';x.fillRect(PAD+c*CELL,PAD+r*CELL,CELL,CELL);});}
+  if(G.sel>=0){const r=(G.sel/n)|0,c=G.sel%n;x.fillStyle='rgba(143,211,255,.5)';x.fillRect(PAD+c*CELL,PAD+r*CELL,CELL,CELL);}
+  for(let i=0;i<n*n;i++){
+    if(!b[i])continue;const r=(i/n)|0,c=i%n;
+    x.drawImage(SPR[b[i]],PAD+c*CELL,PAD+r*CELL);
+  }
+  for(const t of G.targets){const r=(t/n)|0,c=t%n;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(PAD+c*CELL+6,PAD+r*CELL+6,4,4);x.fillStyle='#14100a';x.fillRect(PAD+c*CELL+7,PAD+r*CELL+7,2,2);}
+  const now=performance.now();
+  G.fx=G.fx.filter(f=>now-f.t<450);
+  for(const f of G.fx){const k=(now-f.t)/450,r=(f.i/n)|0,c=f.i%n;
+    x.fillStyle=`rgba(255,${200-k*150|0},60,${1-k})`;
+    for(let a=0;a<8;a++){const an=a*Math.PI/4,d=3+k*9;x.fillRect(PAD+c*CELL+8+Math.cos(an)*d|0,PAD+r*CELL+8+Math.sin(an)*d|0,2,2);}}
+  if(G.fx.length)requestAnimationFrame(draw);
+}
+function updateStatus(msg){
+  const s=$('#status');
+  $('#capA').textContent='Atacantes: '+(G.b.filter?Array.from(G.b).filter(v=>v===ATT).length:0);
+  $('#capD').textContent='Defensores: '+Array.from(G.b).filter(v=>v===DEF).length;
+  if(msg){s.innerHTML=msg;return;}
+  const who=G.turn===ATT?'<span style="color:#ff8f7f">Atacantes</span>':'<span style="color:#8fd3ff">Defensores</span>';
+  const you=G.human===3?'':(G.human===G.turn?' (você)':' (IA pensando…)');
+  s.innerHTML='Vez dos '+who+you;
+}
+function finish(win,draw_){
+  G.over=win||9;
+  let m;
+  if(draw_)m='🤝 Empate por repetição.';
+  else{
+    const defWin=win===2;
+    m=defWin?'👑 O REI ESCAPOU! Vitória dos Defensores.':'☠ O REI CAIU! Vitória dos Atacantes.';
+    if(G.human!==3){const youWin=(G.human===DEF)===defWin;m+=youWin?' Você venceu, jarl!':' Tente de novo, guerreiro.';youWin?Snd.win():Snd.lose();}
+    else Snd.win();
+  }
+  updateStatus('<b style="color:#f2c14e">'+m+'</b>');
+}
+function doMove(mv,isUndoable=true){
+  const res=G.R.apply(G.b,mv);
+  G.hist.push({b:G.b,turn:G.turn,last:G.last,seen:null});
+  G.b=res.b;G.last=[mv>>8,mv&255];G.sel=-1;G.targets=[];
+  res.caps.forEach(i=>G.fx.push({i,t:performance.now()}));
+  res.caps.length?Snd.cap():Snd.move();
+  G.turn=G.turn===ATT?DEF:ATT;
+  const k=key(G);G.seen[k]=(G.seen[k]||0)+1;
+  if(res.win){draw();finish(res.win);return;}
+  if(G.seen[k]>=3){draw();finish(0,true);return;}
+  if(!G.R.moves(G.b,G.turn).length){draw();finish(G.turn===ATT?2:1);return;}
+  draw();updateStatus();maybeAI();
+}
+function maybeAI(){
+  if(G.over||!G.ai||G.human===G.turn)return;
+  G.busy=true;updateStatus();
+  setTimeout(()=>{
+    const mv=G.ai.choose(G.b,G.turn);G.busy=false;
+    if(mv==null){finish(G.turn===ATT?2:1);return;}
+    doMove(mv);
+  },60);
+}
+$('#board').addEventListener('pointerdown',e=>{
+  if(!G||!isHumanTurn())return;
+  const cv=$('#board'),rc=cv.getBoundingClientRect();
+  const sc=cv.width/rc.width,x=(e.clientX-rc.left)*sc-PAD,y=(e.clientY-rc.top)*sc-PAD;
+  const c=Math.floor(x/CELL),r=Math.floor(y/CELL);
+  if(r<0||c<0||r>=G.n||c>=G.n)return;
+  const i=r*G.n+c;
+  if(G.targets.includes(i)){doMove(G.sel<<8|i);return;}
+  if(G.b[i]&&ownPiece(G.b[i])){
+    G.sel=i;G.targets=G.R.moves(G.b,G.turn).filter(m=>m>>8===i).map(m=>m&255);Snd.sel();
+  }else{G.sel=-1;G.targets=[];}
+  draw();
+});
+$('#start').onclick=newGame;
+$('#again').onclick=newGame;
+$('#back').onclick=()=>{$('#game').style.display='none';$('#menu').style.display='block';if(G)G.over=9;};
+$('#rules').onclick=()=>$('#dlg').showModal();
+$('#undo').onclick=()=>{
+  if(!G||G.busy||!G.hist.length)return;
+  const steps=G.human===3?1:(G.hist.length>=2&&G.human!==G.turn?1:2);
+  let h;
+  for(let i=0;i<steps&&G.hist.length;i++){h=G.hist.pop();const k=key(G);G.seen[k]=Math.max(0,(G.seen[k]||1)-1);G.b=h.b;G.turn=h.turn;G.last=h.last;}
+  G.over=0;G.sel=-1;G.targets=[];draw();updateStatus();maybeAI();
+};
+function muteLabel(){$('#mute').textContent=Snd.mute?'🔇 Mudo':'🔊 Som';}
+$('#mute').onclick=()=>{Snd.mute=!Snd.mute;try{localStorage.setItem('tafl.mute',Snd.mute?'1':'0');}catch(e){}muteLabel();};
+Snd.init();muteLabel();buildSprites();
+const bg=$('#bg');drawBg(bg);addEventListener('resize',()=>drawBg(bg));
+window.__tafl={setup,Rules,AI};
+</script>
+</body>
+</html>
