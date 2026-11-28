@@ -489,14 +489,34 @@ function doMove(mv,isUndoable=true){
   if(!G.R.moves(G.b,G.turn).length){draw();finish(G.turn===ATT?2:1);return;}
   draw();updateStatus();maybeAI();
 }
+let aiWorker=null,aiSeq=0;
+function getWorker(){
+  if(aiWorker!==null)return aiWorker;
+  try{
+    const code='const EMP=0,ATT=1,DEF=2,KING=3,DIRS=[[-1,0],[1,0],[0,-1],[0,1]];'+Rules.toString()+AI.toString()+
+      ';onmessage=e=>{const d=e.data,R=new Rules(d.n),a=new AI(R,d.level);postMessage({id:d.id,mv:a.choose(d.b,d.side)});};';
+    aiWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+    aiWorker.onerror=()=>{aiWorker=false;};
+  }catch(e){aiWorker=false;}
+  return aiWorker;
+}
+function applyAI(mv,turnAtStart,gameRef){
+  if(G!==gameRef||G.over||G.turn!==turnAtStart)return;
+  G.busy=false;
+  if(mv==null){finish(G.turn===ATT?2:1);return;}
+  doMove(mv);
+}
 function maybeAI(){
   if(G.over||!G.ai||G.human===G.turn)return;
   G.busy=true;updateStatus();
-  setTimeout(()=>{
-    const mv=G.ai.choose(G.b,G.turn);G.busy=false;
-    if(mv==null){finish(G.turn===ATT?2:1);return;}
-    doMove(mv);
-  },60);
+  const ref=G,side=G.turn,id=++aiSeq,w=getWorker();
+  if(w){
+    const t0=Date.now();
+    w.onmessage=e=>{if(e.data.id!==id)return;setTimeout(()=>applyAI(e.data.mv,side,ref),Math.max(0,250-(Date.now()-t0)));};
+    w.postMessage({id,n:G.n,b:G.b,side,level:G.ai.level});
+  }else{
+    setTimeout(()=>applyAI(G.ai.choose(G.b,side),side,ref),60);
+  }
 }
 $('#board').addEventListener('pointerdown',e=>{
   if(!G||!isHumanTurn())return;
