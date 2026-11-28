@@ -23,35 +23,37 @@
 <style>
 :root{--bg:#12142b;--ink:#f1e6c8;--gold:#f2c14e;--red:#c8483c;--ice:#8fd3ff;--wood:#8a5a2b;--panel:#1d2147;--line:#3a4080}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Press Start 2P',ui-monospace,monospace;font-size:8px;line-height:2;-webkit-font-smoothing:none;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeSpeed}
+html{font-size:var(--fs,8px)}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Press Start 2P',ui-monospace,monospace;font-size:1rem;line-height:2;-webkit-font-smoothing:none;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeSpeed}
 #bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
 main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 28px;text-align:center}
-h1{font-size:32px;color:var(--gold);margin:8px 0 2px;text-shadow:3px 3px 0 #000}
+h1{font-size:4rem;color:var(--gold);margin:8px 0 2px;text-shadow:3px 3px 0 #000}
 .sub{color:var(--ice);margin:0 0 14px}
 .panel{background:rgba(29,33,71,.92);border:3px solid var(--line);box-shadow:4px 4px 0 #000;padding:14px;margin:12px 0;text-align:left}
-.panel h2{font-size:8px;color:var(--gold);margin:0 0 8px}
+.panel h2{font-size:1rem;color:var(--gold);margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 button{font:inherit;color:var(--ink);background:#2b3170;border:3px solid var(--line);box-shadow:3px 3px 0 #000;padding:9px 10px;cursor:pointer}
 button:hover{background:#363d8c}button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 button.on{background:var(--gold);color:#1a1200;border-color:#fff3b0}
-button.big{display:block;width:100%;background:var(--red);border-color:#ff8f7f;font-size:8px;padding:14px}
+button.big{display:block;width:100%;background:var(--red);border-color:#ff8f7f;font-size:1rem;padding:14px}
 button:disabled{opacity:.45;cursor:default}
 #game{display:none}
 #menu{max-width:560px;margin:0 auto}
 button{padding:11px 12px}
-#status{font-size:16px;min-height:52px}
-.cap{font-size:8px}
+#status{font-size:2rem;min-height:52px}
+.cap{font-size:1rem}
 #status{min-height:44px;background:rgba(0,0,0,.55);border:3px solid var(--line);padding:8px;margin:6px 0}
 #wrap{display:inline-block;max-width:100%}
 #board{image-rendering:pixelated;touch-action:manipulation;display:block;margin:0 auto;border:3px solid #000;box-shadow:5px 5px 0 #000;cursor:pointer}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
 .cap{display:flex;justify-content:space-between;gap:8px;color:var(--ice)}
 .how p{margin:6px 0}.how b{color:var(--gold)}
-footer{margin-top:22px;color:#8d93c9;font-size:8px}
+footer{margin-top:22px;color:#8d93c9;font-size:1rem}
 footer a{color:var(--ice)}
 dialog{background:var(--panel);color:var(--ink);border:3px solid var(--gold);box-shadow:6px 6px 0 #000;max-width:560px;width:calc(100% - 28px);font:inherit;padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.7)}
-@media (max-width:600px){h1{font-size:24px}button{padding:9px 8px}#status{font-size:8px;min-height:44px}}
+@media (max-width:600px){h1{font-size:3rem}button{padding:9px 8px}#status{font-size:1rem;min-height:44px}}
 </style>
 </head>
 <body>
@@ -79,6 +81,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
         <button data-v="2">Jarl</button>
         <button data-v="h">2 jogadores</button>
       </div>
+      <h2>Peças</h2>
+      <div class="row" id="o-pieces"></div>
       <h2>Tema</h2>
       <div class="row" id="o-theme"></div>
       <button class="big" id="start">⚔ JOGAR</button>
@@ -99,6 +103,10 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
     <div class="cap"><span id="capA"></span><span id="capD"></span></div>
     <div class="bar">
       <button id="undo">↶ Desfazer</button>
+      <button id="gTheme">🎨 Tema</button>
+      <button id="gPieces">♟ Peças</button>
+      <button id="szm" title="Tabuleiro menor">A−</button>
+      <button id="szp" title="Tabuleiro maior">A+</button>
       <button id="mute">🔊 Som</button>
       <button id="rules">? Regras</button>
       <button id="again">↺ Reiniciar</button>
@@ -353,7 +361,22 @@ function sprite(rows,pal){
   rows.forEach((row,j)=>{for(let i=0;i<CELL;i++){const k=row[i];if(k==='.')continue;x.fillStyle=pal[k];x.fillRect(i,j,1,1);}});
   return c;
 }
+let PSTYLE='guerreiros';
+function stone(l,d,king){
+  const c=mk(CELL,CELL),x=c.getContext('2d');
+  for(let j=0;j<CELL;j++)for(let i=0;i<CELL;i++){
+    const dx=i-7.5,dy=j-7.5,r=Math.hypot(dx,dy);if(r>6.9)continue;
+    let col=r>6?COL.ink:l;
+    if(r<=6&&(dx+dy>4.2))col=d;
+    if(r<=6&&r>5&&dx+dy>2)col=d;
+    x.fillStyle=col;x.fillRect(i,j,1,1);
+  }
+  x.fillStyle='rgba(255,255,255,.55)';x.fillRect(4,4,3,1);x.fillRect(4,5,1,2);
+  if(king){x.fillStyle=COL.ink;[[4,5],[4,6],[4,7],[7,4],[8,4],[7,5],[8,5],[7,6],[8,6],[11,5],[11,6],[11,7],[5,7],[6,7],[9,7],[10,7]].forEach(([i,j])=>x.fillRect(i,j,1,1));x.fillRect(4,8,8,3);}
+  return c;
+}
 function buildSprites(){
+  if(PSTYLE==='pedrinhas'){SPR[ATT]=stone(COL.attL,COL.attD);SPR[DEF]=stone(COL.defL,COL.defD);SPR[KING]=stone('#ffe28a','#a8761a',true);return;}
   const base={o:COL.ink,h:'#b8bcc8',H:'#6a6e7c',s:'#e8b890',e:'#14100a',g:'#f2c14e',G:'#a8761a',b:'#6b4423'};
   SPR[ATT]=sprite(PX.A,{...base,m:COL.attL,d:COL.attD,w:'#efe6c8',r:'#c8783a'});
   SPR[DEF]=sprite(PX.D,{...base,m:COL.defL,d:COL.defD,w:'#efe6c8',r:'#e8e0d0',g:COL.boss});
@@ -387,10 +410,17 @@ function drawBg(cv){
   else if(T.fx==='embers'){for(let i=0;i<W*H/140;i++){x.fillStyle=rnd()<.5?'#ff9d2e':'#ffd15a';x.fillRect((rnd()*W)|0,(rnd()*H)|0,1,1);}}
   else{x.fillStyle='rgba(143,211,255,.2)';for(let i=0;i<W;i+=3)x.fillRect(i,(H*.92)|0,2,1);}
 }
+function setStyle(k){
+  PSTYLE=k;buildSprites();if(G)draw();
+  document.querySelectorAll('#o-pieces button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));
+  const g=$('#gPieces');if(g)g.textContent='♟ '+(k==='pedrinhas'?'Pedrinhas':'Guerreiros');
+  try{localStorage.setItem('tafl.pieces',k);}catch(e){}
+}
 function setTheme(k){
   COL=THEMES[k];THEME=k;
   const r=document.documentElement.style;r.setProperty('--gold',COL.accent);
   buildSprites();drawBg($('#bg'));if(G)draw();
+  const g=$('#gTheme');if(g)g.textContent='🎨 '+COL.name;
   document.querySelectorAll('#o-theme button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));
   try{localStorage.setItem('tafl.theme',k);}catch(e){}
 }
@@ -412,7 +442,7 @@ function newGame(){
      human:opts.ai==='h'?3:(opts.side==='A'?ATT:DEF),
      ai:opts.ai==='h'?null:new AI(R,opts.ai),seen:{},fx:[],busy:false,capA:0,capD:0};
   G.seen[key(G)]=1;
-  const cv=$('#board');cv.width=cv.height=n*CELL+PAD*2;
+  BUF.width=BUF.height=n*CELL+PAD*2;
   $('#menu').style.display='none';$('#game').style.display='block';
   fit();draw();updateStatus();maybeAI();
 }
@@ -420,15 +450,25 @@ function key(g){return g.turn+Array.from(g.b).join('');}
 function isHumanTurn(){return !G.over&&!G.busy&&(G.human===3||G.human===G.turn);}
 function ownPiece(p){return G.turn===ATT?p===ATT:(p===DEF||p===KING);}
 
+const BUF=document.createElement('canvas');
+let sizeOff=0;
+function fitFont(){
+  const dpr=window.devicePixelRatio||1,k=Math.max(1,Math.ceil(dpr-0.001)); // múltiplo de 8 px de dispositivo
+  document.documentElement.style.setProperty('--fs',(8*k/dpr)+'px');
+}
 function fit(){
-  if(!G)return;const cv=$('#board'),dpr=window.devicePixelRatio||1,L=cv.width;
-  const availW=Math.min(document.documentElement.clientWidth-32,960),availH=innerHeight-300;
+  fitFont();
+  if(!G)return;const cv=$('#board'),dpr=window.devicePixelRatio||1,L=BUF.width;
+  const availW=Math.min(document.documentElement.clientWidth-32,1100),availH=innerHeight-250;
   let sc=Math.floor(Math.min(availW,Math.max(availH,330))*dpr/L);if(sc<1)sc=1;
-  cv.style.width=(L*sc/dpr)+'px';cv.style.height=(L*sc/dpr)+'px';
+  sc=Math.max(1,sc+sizeOff);
+  cv.width=cv.height=L*sc;           // 1 pixel lógico = sc pixels do aparelho, sem esticar
+  cv.style.width=cv.style.height=(L*sc/dpr)+'px';
+  draw();
 }
 addEventListener('resize',()=>fit());
 function draw(){
-  const {n,b}=G,cv=$('#board'),x=cv.getContext('2d');
+  const {n,b}=G,cv=BUF,x=BUF.getContext('2d');
   x.imageSmoothingEnabled=false;
   x.fillStyle=COL.edge2;x.fillRect(0,0,cv.width,cv.height);
   x.fillStyle=COL.edge;x.fillRect(2,2,cv.width-4,cv.height-4);
@@ -453,6 +493,7 @@ function draw(){
   for(const f of G.fx){const k=(now-f.t)/450,r=(f.i/n)|0,c=f.i%n;
     x.fillStyle=`rgba(255,${200-k*150|0},60,${1-k})`;
     for(let a=0;a<8;a++){const an=a*Math.PI/4,d=3+k*9;x.fillRect(PAD+c*CELL+8+Math.cos(an)*d|0,PAD+r*CELL+8+Math.sin(an)*d|0,2,2);}}
+  const mc=$('#board'),mx=mc.getContext('2d');mx.imageSmoothingEnabled=false;mx.drawImage(BUF,0,0,mc.width,mc.height);
   if(G.fx.length)requestAnimationFrame(draw);
 }
 function updateStatus(msg){
@@ -521,7 +562,7 @@ function maybeAI(){
 $('#board').addEventListener('pointerdown',e=>{
   if(!G||!isHumanTurn())return;
   const cv=$('#board'),rc=cv.getBoundingClientRect();
-  const sc=cv.width/rc.width,x=(e.clientX-rc.left)*sc-PAD,y=(e.clientY-rc.top)*sc-PAD;
+  const sc=BUF.width/rc.width,x=(e.clientX-rc.left)*sc-PAD,y=(e.clientY-rc.top)*sc-PAD;
   const c=Math.floor(x/CELL),r=Math.floor(y/CELL);
   if(r<0||c<0||r>=G.n||c>=G.n)return;
   const i=r*G.n+c;
@@ -548,7 +589,15 @@ Snd.init();muteLabel();
 (function(){const row=$('#o-theme');Object.keys(THEMES).forEach(k=>{const b=document.createElement('button');b.dataset.v=k;b.textContent=THEMES[k].name;b.onclick=()=>setTheme(k);row.appendChild(b);});
  let k='fiorde';try{const q=new URLSearchParams(location.search).get('tema')||localStorage.getItem('tafl.theme');if(THEMES[q])k=q;}catch(e){}
  setTheme(k);})();
-addEventListener('resize',()=>drawBg($('#bg')));
+(function(){const row=$('#o-pieces');[['guerreiros','Guerreiros'],['pedrinhas','Pedrinhas']].forEach(([k,n])=>{const b=document.createElement('button');b.dataset.v=k;b.textContent=n;b.onclick=()=>setStyle(k);row.appendChild(b);});
+ let k='guerreiros';try{const q=new URLSearchParams(location.search).get('pecas')||localStorage.getItem('tafl.pieces');if(q==='pedrinhas'||q==='guerreiros')k=q;}catch(e){}
+ setStyle(k);})();
+$('#gTheme').onclick=()=>{const ks=Object.keys(THEMES);setTheme(ks[(ks.indexOf(THEME)+1)%ks.length]);};
+$('#gPieces').onclick=()=>setStyle(PSTYLE==='guerreiros'?'pedrinhas':'guerreiros');
+$('#szm').onclick=()=>{sizeOff-=1;fit();};
+$('#szp').onclick=()=>{if(sizeOff<0)sizeOff+=1;fit();};
+addEventListener('resize',()=>{drawBg($('#bg'));fit();});
+fitFont();
 window.__tafl={setup,Rules,AI};
 </script>
 </body>
