@@ -16,7 +16,7 @@ Minimax com poda alfa-beta e busca iterativa por tempo. Aprendiz (rasa, com erro
 
 ## Rodar / testar
 
-Abra `index.html`. Autoteste da IA: `node test-ia.js`.
+Abra `index.html`. Testes: `node test-regras.js` (regras de captura, cantos, trono, rei e tempo da IA) e `node test-ia.js` (IA contra IA). A IA roda num Web Worker, então a tela não trava enquanto ela pensa. Cinco temas (`?tema=fiorde|pedra|gelo|fogo|mar`).
 
 ## Mais do Peter
 
