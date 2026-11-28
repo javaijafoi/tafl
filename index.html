@@ -79,6 +79,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
         <button data-v="2">Jarl</button>
         <button data-v="h">2 jogadores</button>
       </div>
+      <h2>Tema</h2>
+      <div class="row" id="o-theme"></div>
       <button class="big" id="start">⚔ JOGAR</button>
     </div>
     <div class="panel how">
@@ -306,8 +308,19 @@ const Snd={ctx:null,mute:false,
 
 /* ============ GRÁFICOS PIXEL ============ */
 const CELL=16,PAD=8;
-const COL={wood1:'#8f5d2d',wood2:'#7f5025',edge:'#4a2c12',edge2:'#2d1a0a',gold:'#f2c14e',gold2:'#a8761a',
-  attL:'#d95a4a',attD:'#7a1f1b',defL:'#bfe6ff',defD:'#3b6ea8',ink:'#14100a',rune:'#5a3513'};
+const THEMES={
+ fiorde:{name:'Fiorde',wood1:'#8f5d2d',wood2:'#7f5025',edge:'#4a2c12',edge2:'#2d1a0a',gold:'#f2c14e',gold2:'#a8761a',attL:'#d95a4a',attD:'#7a1f1b',defL:'#bfe6ff',defD:'#3b6ea8',rune:'#5a3513',ink:'#14100a',boss:'#f1e6c8',accent:'#f2c14e',
+  bg:{sky:['#0a0d24','#1d2a5c','#2d3a76'],stars:1,aur:['rgba(80,255,170,.22)','rgba(120,200,255,.18)','rgba(180,120,255,.14)'],mt:['#131a40','#0b0f2b'],water:'#0a1033'}},
+ pedra:{name:'Pedra e Runas',wood1:'#7b7f86',wood2:'#6a6e75',edge:'#3d4046',edge2:'#1e2024',gold:'#d8c27a',gold2:'#8a7a3a',attL:'#3b3f48',attD:'#14161b',defL:'#e8dcc0',defD:'#a8956a',rune:'#9aa0a8',ink:'#0c0d10',boss:'#d8c27a',accent:'#d8c27a',
+  bg:{sky:['#0d0f14','#1c2028','#2a2f3a'],stars:0,aur:[],mt:['#161a22','#0c0e13'],water:'#07080b',fx:'embers'}},
+ gelo:{name:'Gelo',wood1:'#bfe3f2',wood2:'#a9d3e6',edge:'#5f8fb0',edge2:'#2c4a66',gold:'#ffffff',gold2:'#7fc4e8',attL:'#2c4a8f',attD:'#142455',defL:'#ffffff',defD:'#7fb8dc',rune:'#6aa6c8',ink:'#0c1a33',boss:'#ffe28a',accent:'#9fe0ff',
+  bg:{sky:['#12254a','#3a6a9c','#a8d4ee'],stars:1,aur:['rgba(120,255,230,.25)','rgba(160,220,255,.2)'],mt:['#7aa4c4','#4a6f93'],water:'#dff1fb',fx:'snow'}},
+ fogo:{name:'Muspelheim (fogo)',wood1:'#4a2a22',wood2:'#3c211b',edge:'#1c0e0a',edge2:'#0a0504',gold:'#ff9d2e',gold2:'#c4421a',attL:'#1f1a1a',attD:'#000000',defL:'#ffcf5a',defD:'#d2541a',rune:'#ff6a1a',ink:'#000',boss:'#fff1b0',accent:'#ff9d2e',
+  bg:{sky:['#1a0605','#4a1408','#a2380d'],stars:0,aur:[],mt:['#2a0d08','#120403'],water:'#2a0a04',fx:'embers'}},
+ mar:{name:'Drakkar (mar)',wood1:'#2b6f8f',wood2:'#245f7c',edge:'#7a4d24',edge2:'#3a2310',gold:'#f2c14e',gold2:'#b88420',attL:'#e8dcc0',attD:'#7a1f1b',defL:'#2fb5a6',defD:'#0e5a56',rune:'#1c4f69',ink:'#08141c',boss:'#f2c14e',accent:'#5fd0e8',
+  bg:{sky:['#0a1630','#1d3f6e','#4f86b0'],stars:1,aur:[],mt:['#1b3a5c','#10253d'],water:'#0e2f52',fx:'waves'}}
+};
+let COL=THEMES.fiorde,THEME='fiorde';
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function shield(l,d,boss,spokes){
   const c=mk(CELL,CELL),x=c.getContext('2d');
@@ -332,8 +345,8 @@ function kingSprite(){
 }
 const SPR={};
 function buildSprites(){
-  SPR[ATT]=shield(COL.attL,COL.attD,'#f1e6c8',true);
-  SPR[DEF]=shield(COL.defL,COL.defD,'#f1e6c8',true);
+  SPR[ATT]=shield(COL.attL,COL.attD,COL.boss,true);
+  SPR[DEF]=shield(COL.defL,COL.defD,COL.boss,true);
   SPR[KING]=kingSprite();
 }
 function drawRune(x,px,py,type){
@@ -350,24 +363,27 @@ function drawRune(x,px,py,type){
   }
 }
 function drawBg(cv){
-  const W=cv.width=Math.ceil(innerWidth/4),H=cv.height=Math.ceil(innerHeight/4),x=cv.getContext('2d');
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0d24');g.addColorStop(.55,'#1d2a5c');g.addColorStop(1,'#2d3a76');
+  const T=COL.bg,W=cv.width=Math.ceil(innerWidth/4),H=cv.height=Math.ceil(innerHeight/4),x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,T.sky[0]);g.addColorStop(.55,T.sky[1]);g.addColorStop(1,T.sky[2]);
   x.fillStyle=g;x.fillRect(0,0,W,H);
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<W*H/120;i++){x.fillStyle=rnd()<.15?'#fff3b0':'#cfd8ff';x.fillRect((rnd()*W)|0,(rnd()*H*.6)|0,1,1);}
-  // aurora
-  for(let b=0;b<3;b++)for(let i=0;i<W;i++){
-    const y=H*.18+b*7+Math.sin(i/9+b*2)*5+Math.sin(i/23)*4;
-    x.fillStyle=['rgba(80,255,170,.22)','rgba(120,200,255,.18)','rgba(180,120,255,.14)'][b];
-    x.fillRect(i,y|0,1,10+b*2);
-  }
-  // montanhas
+  if(T.stars)for(let i=0;i<W*H/120;i++){x.fillStyle=rnd()<.15?'#fff3b0':'#cfd8ff';x.fillRect((rnd()*W)|0,(rnd()*H*.6)|0,1,1);}
+  T.aur.forEach((col,b)=>{for(let i=0;i<W;i++){const y=H*.18+b*7+Math.sin(i/9+b*2)*5+Math.sin(i/23)*4;x.fillStyle=col;x.fillRect(i,y|0,1,10+b*2);}});
   const mt=(base,amp,col,seed)=>{x.fillStyle=col;for(let i=0;i<W;i++){const h=base+Math.abs(Math.sin(i/(14+seed)+seed))*amp+Math.sin(i/5+seed)*2;x.fillRect(i,(H-h)|0,1,h|0);}};
-  mt(H*.28,H*.16,'#131a40',1);mt(H*.16,H*.1,'#0b0f2b',3);
-  x.fillStyle='#0a1033';x.fillRect(0,(H*.9)|0,W,H);
-  x.fillStyle='rgba(143,211,255,.2)';for(let i=0;i<W;i+=3){x.fillRect(i,(H*.92)|0,2,1);}
+  mt(H*.28,H*.16,T.mt[0],1);mt(H*.16,H*.1,T.mt[1],3);
+  x.fillStyle=T.water;x.fillRect(0,(H*.9)|0,W,H);
+  if(T.fx==='waves'){x.fillStyle='rgba(255,255,255,.25)';for(let r=0;r<6;r++)for(let i=0;i<W;i+=4){x.fillRect(i+(r%2)*2,(H*.9+r*3+Math.sin(i/3+r)*1)|0,2,1);}}
+  else if(T.fx==='snow'){x.fillStyle='#fff';for(let i=0;i<W*H/90;i++)x.fillRect((rnd()*W)|0,(rnd()*H)|0,1,1);}
+  else if(T.fx==='embers'){for(let i=0;i<W*H/140;i++){x.fillStyle=rnd()<.5?'#ff9d2e':'#ffd15a';x.fillRect((rnd()*W)|0,(rnd()*H)|0,1,1);}}
+  else{x.fillStyle='rgba(143,211,255,.2)';for(let i=0;i<W;i+=3)x.fillRect(i,(H*.92)|0,2,1);}
 }
-
+function setTheme(k){
+  COL=THEMES[k];THEME=k;
+  const r=document.documentElement.style;r.setProperty('--gold',COL.accent);
+  buildSprites();drawBg($('#bg'));if(G)draw();
+  document.querySelectorAll('#o-theme button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));
+  try{localStorage.setItem('tafl.theme',k);}catch(e){}
+}
 /* ============ JOGO ============ */
 const $=s=>document.querySelector(s);
 const opts={size:11,side:'D',ai:1};
@@ -498,8 +514,11 @@ $('#undo').onclick=()=>{
 };
 function muteLabel(){$('#mute').textContent=Snd.mute?'🔇 Mudo':'🔊 Som';}
 $('#mute').onclick=()=>{Snd.mute=!Snd.mute;try{localStorage.setItem('tafl.mute',Snd.mute?'1':'0');}catch(e){}muteLabel();};
-Snd.init();muteLabel();buildSprites();
-const bg=$('#bg');drawBg(bg);addEventListener('resize',()=>drawBg(bg));
+Snd.init();muteLabel();
+(function(){const row=$('#o-theme');Object.keys(THEMES).forEach(k=>{const b=document.createElement('button');b.dataset.v=k;b.textContent=THEMES[k].name;b.onclick=()=>setTheme(k);row.appendChild(b);});
+ let k='fiorde';try{const q=new URLSearchParams(location.search).get('tema')||localStorage.getItem('tafl.theme');if(THEMES[q])k=q;}catch(e){}
+ setTheme(k);})();
+addEventListener('resize',()=>drawBg($('#bg')));
 window.__tafl={setup,Rules,AI};
 </script>
 </body>
