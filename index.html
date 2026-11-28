@@ -344,10 +344,20 @@ function kingSprite(){
   return c;
 }
 const SPR={};
+const PX={
+ A:["..w..........w..", "..ww.oooooo.ww..", "...wooHHHHoow...", "....ohhhhhho..w.", "....ohhHHhho.www", "...osesssseso.bo", "...orrssssrro.b.", "...orrrrrrrro.b.", "..ooorrrrrrooob.", ".ommmmddddmmmmo.", ".ommdmmmmmmdmmo.", ".ommdmmggmmdmmo.", ".ommddmmmmddmmo.", "..omdddmmdddmo..", "..oodddmmdddoo..", "...oooo..oooo..."],
+ D:["................", ".....oooooo.....", "....ohhhhhho....", "...ohhhHHhhho...", "...ohhhHHhhho...", "...osesHHsesso..", "...ossssssssso..", "....orrrrrrro...", "...ooorrrrroo...", ".oommmmoooommmo.", "ommmmmmmmmmmmmmo", "ommmddmmmmddmmmo", "ommmdmmggmmdmmmo", "ommmddmmmmddmmmo", ".ommmmmmmmmmmmo.", "..oooooooooooo.."],
+ K:["..g.g..g..g.g...", "..gggggggggggg..", "..gGgrgGgrgGgg..", "..oggggggggggo..", "....osssssso....", "....osesseso....", "...owsssssswo...", "...owwwwwwwwo...", "..oowwwwwwwwoo..", ".oggggmmmmggggo.", ".ogGggmmmmggGgo.", ".ogGgmmggmmgGgo.", ".oggmmmmmmmmggo.", "..ogGmmmmmmGgo..", "..oogGgmmgGgoo..", "...oooooooooo..."]};
+function sprite(rows,pal){
+  const c=mk(CELL,CELL),x=c.getContext('2d');
+  rows.forEach((row,j)=>{for(let i=0;i<CELL;i++){const k=row[i];if(k==='.')continue;x.fillStyle=pal[k];x.fillRect(i,j,1,1);}});
+  return c;
+}
 function buildSprites(){
-  SPR[ATT]=shield(COL.attL,COL.attD,COL.boss,true);
-  SPR[DEF]=shield(COL.defL,COL.defD,COL.boss,true);
-  SPR[KING]=kingSprite();
+  const base={o:COL.ink,h:'#b8bcc8',H:'#6a6e7c',s:'#e8b890',e:'#14100a',g:'#f2c14e',G:'#a8761a',b:'#6b4423'};
+  SPR[ATT]=sprite(PX.A,{...base,m:COL.attL,d:COL.attD,w:'#efe6c8',r:'#c8783a'});
+  SPR[DEF]=sprite(PX.D,{...base,m:COL.defL,d:COL.defD,w:'#efe6c8',r:'#e8e0d0',g:COL.boss});
+  SPR[KING]=sprite(PX.K,{...base,m:'#c8483c',d:'#7a1f1b',w:'#f4f4f4',r:'#c8483c'});
 }
 function drawRune(x,px,py,type){
   x.fillStyle=COL.rune;
