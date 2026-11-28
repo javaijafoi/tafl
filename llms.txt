@@ -1,0 +1,3 @@
+# Pico Tafl
+
+> Hnefatafl (11x11) e Tablut (9x9), o jogo de tabuleiro viking, em pixel art, com IA em três níveis e modo para dois jogadores. Feito por Peter (https://javaijafoi.dev). Código: https://github.com/javaijafoi/tafl
