@@ -53,6 +53,20 @@ footer{margin-top:22px;color:#8d93c9;font-size:1rem}
 footer a{color:var(--ice)}
 dialog{background:var(--panel);color:var(--ink);border:3px solid var(--gold);box-shadow:6px 6px 0 #000;max-width:560px;width:calc(100% - 28px);font:inherit;padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.7)}
+.sidetitle{display:none}
+@media (min-width:1000px) and (min-height:560px){
+body.ingame h1,body.ingame .sub,body.ingame footer{display:none}
+body.ingame main{max-width:none;min-height:100vh;padding:20px 32px;display:flex;flex-direction:column;justify-content:center}
+body.ingame #game{display:grid!important;grid-template-columns:auto 340px;grid-template-rows:auto auto auto 1fr;gap:12px 28px;justify-content:center;align-content:center;align-items:start;text-align:left}
+body.ingame #wrap{grid-column:1;grid-row:1/span 4;align-self:center}
+body.ingame #game>:not(#wrap){grid-column:2}
+body.ingame .sidetitle{display:block;font-size:2.5rem;color:var(--gold);text-shadow:3px 3px 0 #000;line-height:1.4;margin-top:4px}
+body.ingame .sidetitle small{display:block;font-size:1rem;color:var(--ice);text-shadow:none}
+body.ingame #status{font-size:1.5rem;min-height:80px;margin:0}
+body.ingame .bar{display:grid;grid-template-columns:1fr 1fr;margin:0}
+body.ingame .bar button{font-size:1rem}
+body.ingame #undo,body.ingame #back,body.ingame #again{grid-column:1/-1}
+}
 @media (max-width:600px){h1{font-size:3rem}button{padding:9px 8px}#status{font-size:1rem;min-height:44px}}
 </style>
 </head>
@@ -60,7 +74,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <canvas id="bg" aria-hidden="true"></canvas>
 <main>
   <h1>PICO TAFL</h1>
-  <p class="sub">ᚺᚾᛖᚠᚨᛏᚨᚠᛚ · o jogo dos vikings</p>
+  <p class="sub">o jogo dos vikings</p>
 
   <section id="menu">
     <div class="panel">
@@ -98,6 +112,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   </section>
 
   <section id="game">
+    <div class="sidetitle">PICO TAFL<small>o jogo dos vikings</small></div>
     <div id="status" role="status" aria-live="polite"></div>
     <div id="wrap"><canvas id="board" aria-label="Tabuleiro de Hnefatafl"></canvas></div>
     <div class="cap"><span id="capA"></span><span id="capD"></span></div>
@@ -443,7 +458,7 @@ function newGame(){
      ai:opts.ai==='h'?null:new AI(R,opts.ai),seen:{},fx:[],busy:false,capA:0,capD:0};
   G.seen[key(G)]=1;
   BUF.width=BUF.height=n*CELL+PAD*2;
-  $('#menu').style.display='none';$('#game').style.display='block';
+  $('#menu').style.display='none';$('#game').style.display='block';document.body.classList.add('ingame');
   fit();draw();updateStatus();maybeAI();
 }
 function key(g){return g.turn+Array.from(g.b).join('');}
@@ -459,7 +474,8 @@ function fitFont(){
 function fit(){
   fitFont();
   if(!G)return;const cv=$('#board'),dpr=window.devicePixelRatio||1,L=BUF.width;
-  const availW=Math.min(document.documentElement.clientWidth-32,1100),availH=innerHeight-250;
+  const wide=matchMedia('(min-width:1000px) and (min-height:560px)').matches;
+  const availW=wide?document.documentElement.clientWidth-340-28-64:Math.min(document.documentElement.clientWidth-32,1100),availH=wide?innerHeight-48:innerHeight-250;
   let sc=Math.floor(Math.min(availW,Math.max(availH,330))*dpr/L);if(sc<1)sc=1;
   sc=Math.max(1,sc+sizeOff);
   cv.width=cv.height=L*sc;           // 1 pixel lógico = sc pixels do aparelho, sem esticar
@@ -574,7 +590,7 @@ $('#board').addEventListener('pointerdown',e=>{
 });
 $('#start').onclick=newGame;
 $('#again').onclick=newGame;
-$('#back').onclick=()=>{$('#game').style.display='none';$('#menu').style.display='block';if(G)G.over=9;};
+$('#back').onclick=()=>{$('#game').style.display='none';$('#menu').style.display='block';document.body.classList.remove('ingame');if(G)G.over=9;};
 $('#rules').onclick=()=>$('#dlg').showModal();
 $('#undo').onclick=()=>{
   if(!G||G.busy||!G.hist.length)return;
