@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "tafl-pi.vercel.app"
+        }
+      ],
+      "destination": "https://tafl.javaijafoi.dev/$1",
+      "statusCode": 301
+    }
+  ]
+}
