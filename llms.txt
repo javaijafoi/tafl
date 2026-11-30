@@ -4,9 +4,9 @@
 
 ## O jogo
 - [Pico Tafl](https://tafl.javaijafoi.dev/): um lado defende o rei, o outro tenta cercá-lo. Tabuleiro 11x11 (padrão) ou 9x9, rei armado, captura por custódia.
-- IA em três níveis (minimax com poda alfa-beta, em Web Worker) ou dois jogadores no mesmo aparelho.
+- IA em três níveis (os mais fortes usam minimax com poda alfa-beta, em Web Worker) ou dois jogadores no mesmo aparelho.
 - Cinco temas (fiorde é o padrão) e peças de guerreiros ou de pedrinhas.
-- Identidade Pico: paleta de 16 cores, texto em Atkinson Hyperlegible e títulos em fonte pixel.
+- Identidade Pico: texto em Atkinson Hyperlegible e títulos em fonte pixel.
 
 ## Links
 - [Código](https://github.com/javaijafoi/tafl): HTML, CSS e JavaScript puro, sem build.
